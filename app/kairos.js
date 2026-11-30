@@ -188,7 +188,7 @@
   }
   function renderAskAfter() {
     var v = store.get('sel.ask-me-after', []);
-    var short = { 'Time with your unit': 'Unit', 'A movie': 'Movie', 'Any long break': 'Long breaks' };
+    var short = { 'Time with your unit': 'Unit' };
     bind('askAfter', v.length ? v.map(function (x) { return short[x] || x; }).join(', ') : 'Nothing yet');
   }
   function setupGroups() {

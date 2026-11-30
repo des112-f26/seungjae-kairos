@@ -335,6 +335,23 @@
     nav.appendChild(a);
   }
 
+  /* ---------- Back returns to the screen you came from ---------- */
+  function stem(href) { var m = /([A-Za-z]+)\.(?:dc\.)?html/.exec(href || ''); return m ? (m[1] === 'index' ? 'Welcome' : m[1]) : null; }
+  function screenOf(node) { var s = node.closest ? node.closest('[data-screen]') : null; return s ? s.getAttribute('data-screen') : null; }
+  function renderBack() {
+    $$('a[data-return]').forEach(function (a) {
+      if (a.__h == null) a.__h = a.getAttribute('href');
+      var here = screenOf(a), from = here ? store.get('from.' + here, null) : null, href = a.__h;
+      if (from && from !== here) href = a.__h.replace(/[A-Za-z]+(\.(?:dc\.)?html)/, function (_, ext) { return (from === 'Welcome' && ext === '.html' ? 'index' : from) + ext; });
+      if (a.getAttribute('href') !== href) a.setAttribute('href', href);
+    });
+  }
+  function noteNavigation(a) {
+    if (a.hasAttribute('data-return')) return;
+    var here = screenOf(a), to = stem(a.getAttribute('href'));
+    if (here && to && to !== here) store.set('from.' + to, here);
+  }
+
   /* Draws every screen that is on the page from what is stored, and wires anything not wired yet. Safe to call again and again. */
   function refresh() {
     if (typeof document === 'undefined' || !document.body) return;
@@ -351,9 +368,11 @@
     setupReactions();
     setupFields();
     setupActions();
+    renderBack();
     if (once(document, 'd')) {
       document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (a) noteNavigation(a);
         if (a && /(^|\/)Detail\./.test(a.getAttribute('href') || '')) store.set('detail', a.getAttribute('data-mid') || null);
         setTimeout(refresh, 40); setTimeout(refresh, 400);
       }, true);

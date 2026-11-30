@@ -6,26 +6,40 @@
  */
 (function () {
   'use strict';
+  var G = (typeof window !== 'undefined') ? window : globalThis;
+  if (G.__kairosBoot) return;
 
+  /* Storage: localStorage when the browser allows it; otherwise memory (plus window.name so it survives moving between screens). */
+  var lsOK = (function () { try { localStorage.setItem('kairos.__t', '1'); localStorage.removeItem('kairos.__t'); return true; } catch (e) { return false; } })();
+  var mem = (function () { try { var o = JSON.parse(G.name || ''); if (o && o.__kairos) return o.__kairos; } catch (e) {} return {}; })();
+  function persist() { if (!lsOK) { try { G.name = JSON.stringify({ __kairos: mem }); } catch (e) {} } }
   var store = {
     get: function (k, d) {
-      try { var v = localStorage.getItem('kairos.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+      if (lsOK) { try { var v = localStorage.getItem('kairos.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+      return Object.prototype.hasOwnProperty.call(mem, k) ? JSON.parse(mem[k]) : d;
     },
     set: function (k, v) {
-      try { localStorage.setItem('kairos.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: demo still works per page */ }
+      if (lsOK) { try { localStorage.setItem('kairos.' + k, JSON.stringify(v)); } catch (e) {} }
+      else { mem[k] = JSON.stringify(v); persist(); }
+      later();
     },
     clear: function () {
-      try {
-        Object.keys(localStorage).forEach(function (k) { if (k.indexOf('kairos.') === 0) localStorage.removeItem(k); });
-      } catch (e) {}
+      if (lsOK) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('kairos.') === 0) localStorage.removeItem(k); }); } catch (e) {} }
+      Object.keys(mem).forEach(function (k) { delete mem[k]; }); persist();
+      $$('[data-default]').forEach(function (f) { f.value = f.getAttribute('data-default'); });
+      later();
     }
   };
+  var timer = null;
+  function later() { if (timer) return; timer = setTimeout(function () { timer = null; refresh(); }, 0); }
+  function once(e, tag) { var k = '__k' + tag; if (e[k]) return false; e[k] = 1; return true; }
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var BRASS = '#b8963e', BORDER = '#9a9479', SAND = '#e6dfc8', INK = '#1f241a', GOLD = '#d4b26a';
 
-  function bind(key, text) { $$('[data-bind="' + key + '"]').forEach(function (el) { el.textContent = text; }); }
-  function bindWidth(key, pct) { $$('[data-bind-width="' + key + '"]').forEach(function (el) { el.style.width = pct + '%'; }); }
+  function bind(key, text) { $$('[data-bind="' + key + '"]').forEach(function (el) { if (el.__o == null) el.__o = el.textContent; if (el.textContent !== text) el.textContent = text; }); }
+  function unbind(key) { $$('[data-bind="' + key + '"]').forEach(function (el) { if (el.__o != null && el.textContent !== el.__o) el.textContent = el.__o; }); }
+  function bindWidth(key, pct) { $$('[data-bind-width="' + key + '"]').forEach(function (el) { if (el.__w == null) el.__w = el.style.width; el.style.width = pct == null ? el.__w : pct + '%'; }); }
   function el(tag, style, text) { var e = document.createElement(tag); if (style) e.setAttribute('style', style); if (text != null) e.textContent = text; return e; }
   function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
@@ -68,8 +82,8 @@
     var f;
     if ((f = $('#pname')) && document.activeElement !== f) f.value = p.name;
     if ((f = $('#punit')) && document.activeElement !== f) f.value = p.unit;
-    if ((f = $('#penlist'))) f.value = p.enlist;
-    if ((f = $('#pdischarge'))) f.value = p.discharge;
+    if ((f = $('#penlist')) && document.activeElement !== f) f.value = p.enlist;
+    if ((f = $('#pdischarge')) && document.activeElement !== f) f.value = p.discharge;
   }
 
   /* ---------- draft moment ---------- */
@@ -109,35 +123,39 @@
   function timeRange(m) { var a = new Date(m.start), b = new Date(m.end); return dayLabel(b) + ' · ' + clock(a) + ' – ' + clock(b); }
   function renderCounts() {
     var n = todays().length, quiet = store.get('quiet', '') === todayKey();
-    bind('homePill', quiet ? 'Kairos is quiet for the rest of today' : 'You saved ' + plural(1 + n, 'moment') + ' today');
+    bind('homePill', quiet ? 'Kairos is quiet today · tap to turn it back on' : 'You saved ' + plural(1 + n, 'moment') + ' today');
     bind('sealedCount', plural(1 + n, 'moment').toUpperCase() + ' INSIDE');
     bind('unsealCount', String(2 + n));
     bind('weekCount', plural(5 + moments().length, 'moment') + ' kept');
     var last = moments().slice(-1)[0];
-    if (last) { bind('sealTitle', last.title + '.'); bind('sealWord', '“' + last.word + '”'); }
+    if (last) { bind('sealTitle', last.title + '.'); bind('sealWord', '“' + last.word + '”'); } else { unbind('sealTitle'); unbind('sealWord'); }
   }
   function renderTonight() {
     var list = $('#momentsList'); if (!list) return;
     var mine = todays(), total = 205;
     Array.prototype.forEach.call(list.children, function (c) { c.style.flexShrink = '0'; });
-    mine.forEach(function (m) {
-      total += m.mins;
-      var a = el('a', 'display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 8px; background: rgba(184,150,62,0.16); box-shadow: inset 0 0 0 1px rgba(212,178,106,0.45); text-decoration: none; color: inherit');
-      a.href = 'Detail.html#' + m.id;
-      a.style.flexShrink = '0';
-      a.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .06em; color: " + GOLD, timeRange(m) + ' · NEW'));
-      a.appendChild(el('span', 'font-size: 16px; font-weight: 500', m.title));
-      a.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: rgba(230,223,200,0.85)", '“' + m.word + '” · felt like ' + feltLabel(m.felt) + ', was ' + duration(m.mins)));
-      list.appendChild(a);
+    mine.forEach(function (m) { total += m.mins; });
+    var slots = $$('[data-slot]', list), show = mine.slice(-slots.length);
+    slots.forEach(function (a, i) {
+      var m = show[i];
+      if (!m) { a.style.display = 'none'; a.removeAttribute('data-mid'); return; }
+      var sp = a.children;
+      sp[0].textContent = timeRange(m) + ' · NEW';
+      sp[1].textContent = m.title;
+      sp[2].textContent = '“' + m.word + '” · felt like ' + feltLabel(m.felt) + ', was ' + duration(m.mins);
+      a.style.background = 'rgba(184,150,62,0.16)'; a.style.boxShadow = 'inset 0 0 0 1px rgba(212,178,106,0.45)';
+      var fresh = a.getAttribute('data-mid') !== m.id;
+      a.setAttribute('data-mid', m.id); a.style.display = 'flex';
+      if (fresh && i === show.length - 1) list.scrollTop = list.scrollHeight;
     });
     bind('totalAway', duration(total));
-    if (mine.length) list.scrollTop = list.scrollHeight;
   }
+  var DKEYS = ['dTime', 'dTitle', 'dWord', 'dText', 'dFeltT', 'dActualT'];
   function renderDetail() {
     if (!$('[data-bind="dTitle"]')) return;
-    var id = (location.hash || '').slice(1);
+    var id = store.get('detail', null);
     var m = moments().filter(function (x) { return x.id === id; })[0];
-    if (!m) return;
+    if (!m) { DKEYS.forEach(unbind); bindWidth('dFeltW', null); bindWidth('dActualW', null); $$('[data-show="dPhoto"]').forEach(function (e) { e.style.display = ''; }); return; }
     var b = new Date(m.end), a = new Date(m.start);
     bind('dTime', dayLabel(b) + ' · ' + clock(a) + ' – ' + clock(b));
     bind('dTitle', m.title); bind('dWord', '“' + m.word + '”'); bind('dText', m.text);
@@ -158,8 +176,8 @@
     if (group === 'rank') return [profile().rank];
     if (group === 'badge') return [profile().badge];
     if (group === 'it-was') return [draft().kind];
-    if (group === 'photo') { var p = draft().photo; return p == null ? [] : [String(p)]; }
-    return null;
+    if (group === 'photo') { var pk = store.get('photoPick', null), p = pk == null ? draft().photo : pk; return p == null ? [] : [String(p)]; }
+    return store.get('sel.' + group, []);
   }
   function onSelect(group, values) {
     if (group === 'rank') saveProfile({ rank: values[0] || 'Pvt.' });
@@ -167,21 +185,20 @@
     else if (group === 'it-was') saveDraft({ kind: values[0] || 'Something else' });
     else if (group === 'photo') store.set('photoPick', values[0] == null ? null : +values[0]);
     else store.set('sel.' + group, values);
-    renderAskAfter();
   }
   function renderAskAfter() {
-    var v = store.get('sel.ask-me-after', null);
-    if (!v) return;
+    var v = store.get('sel.ask-me-after', []);
     var short = { 'Time with your unit': 'Unit', 'A movie': 'Movie', 'Any long break': 'Long breaks' };
     bind('askAfter', v.length ? v.map(function (x) { return short[x] || x; }).join(', ') : 'Nothing yet');
   }
   function setupGroups() {
     $$('[data-group]').forEach(function (group) {
       var name = group.getAttribute('data-group'), multi = group.hasAttribute('data-multi');
-      var buttons = $$('button[data-value], a[data-value]', group).filter(function (b) { return b.tagName === 'BUTTON'; });
-      var saved = selectionDefaults(name) || store.get('sel.' + name, null);
-      if (saved) buttons.forEach(function (b) { paint(name, b, saved.indexOf(b.getAttribute('data-value')) !== -1); });
+      var buttons = $$('button[data-value]', group);
+      var saved = selectionDefaults(name);
+      buttons.forEach(function (b) { paint(name, b, saved.indexOf(b.getAttribute('data-value')) !== -1); });
       buttons.forEach(function (b) {
+        if (!once(b, 'g')) return;
         b.addEventListener('click', function () {
           var on = b.getAttribute('aria-pressed') !== 'true';
           if (!multi) buttons.forEach(function (o) { paint(name, o, false); });
@@ -196,28 +213,32 @@
 
   /* ---------- squad board: reactions, notes, comments ---------- */
   function setupReactions() {
-    $$('[data-react]').forEach(function (b, i) {
-      var key = 'react.' + i + '.' + b.getAttribute('data-react');
-      var m = b.textContent.match(/^(.*?)(?:\s·\s(\d+))?$/), label = m[1], base = +(m[2] || 0);
-      function draw(on) {
-        var n = base + (on ? 1 : 0);
-        b.textContent = n ? label + ' · ' + n : label;
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.style.background = on ? BRASS : 'transparent';
-        b.style.borderColor = on ? BRASS : BORDER;
+    $$('[data-react]').forEach(function (b) {
+      if (!b.__r) {
+        var m = b.textContent.match(/^(.*?)(?:\s·\s(\d+))?$/), box = b.parentElement && b.parentElement.parentElement;
+        b.__r = { label: m[1], base: +(m[2] || 0), key: 'react.' + m[1] + '.' + (box ? box.textContent : '').replace(/\s+/g, ' ').slice(0, 48) };
+        b.addEventListener('click', function () { store.set(b.__r.key, !store.get(b.__r.key, false)); drawReact(b); });
       }
-      draw(!!store.get(key, false));
-      b.addEventListener('click', function () { var on = !store.get(key, false); store.set(key, on); draw(on); });
+      drawReact(b);
     });
+  }
+  function drawReact(b) {
+    var on = !!store.get(b.__r.key, false), n = b.__r.base + (on ? 1 : 0), t = n ? b.__r.label + ' · ' + n : b.__r.label;
+    if (b.textContent !== t) b.textContent = t;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.background = on ? BRASS : 'transparent';
+    b.style.borderColor = on ? BRASS : BORDER;
   }
   function renderBoard() {
     var posts = $('#posts'); if (!posts) return;
+    $$('[data-k-added]', posts).forEach(function (n) { n.parentNode.removeChild(n); });
     var p = profile(), who = ((p.rank.replace('.', '')) + '. ' + ((p.name || '').trim().split(/\s+/).slice(-1)[0] || 'Me')).toUpperCase();
     store.get('notes', []).slice().reverse().forEach(function (n) {
       var c = el('div', 'display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 8px; background: rgba(184,150,62,0.16); box-shadow: inset 0 0 0 1px rgba(184,150,62,0.45)');
       c.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; color: #5a5d4c", who + ' (YOU) · TONIGHT'));
       c.appendChild(el('span', 'font-size: 15px; font-weight: 600', n.about));
       c.appendChild(el('span', 'font-size: 14px; line-height: 1.45', n.text));
+      c.setAttribute('data-k-added', '1');
       posts.insertBefore(c, posts.firstChild);
     });
     bind('commentCount', plural(2 + store.get('comments', []).length, 'comment'));
@@ -226,11 +247,15 @@
     var d = el('div', 'display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 8px; background: rgba(184,150,62,0.18); align-self: flex-end; max-width: 86%');
     d.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; color: #5a5d4c", 'YOU'));
     d.appendChild(el('span', 'font-size: 15px; line-height: 1.4', text));
+    d.setAttribute('data-k-added', '1');
     return d;
   }
   function renderComments() {
     var box = $('#comments'); if (!box) return;
-    store.get('comments', []).forEach(function (t) { box.appendChild(bubble(t)); });
+    var list = store.get('comments', []), had = $$('[data-k-added]', box);
+    if (had.length === list.length) return;
+    had.forEach(function (n) { n.parentNode.removeChild(n); });
+    list.forEach(function (t) { box.appendChild(bubble(t)); });
     box.style.maxHeight = '300px'; box.style.overflowY = 'auto';
     box.scrollTop = box.scrollHeight;
   }
@@ -238,72 +263,83 @@
   /* ---------- buttons that do something before (or instead of) navigating ---------- */
   function setupActions() {
     $$('[data-action]').forEach(function (a) {
-      a.addEventListener('click', function (e) {
+      if (!once(a, 'a')) return;
+      a.addEventListener('click', function () {
         var act = a.getAttribute('data-action');
         if (act === 'keep-moment') keepMoment();
         else if (act === 'let-go') store.set('draft', {});
         else if (act === 'attach-photo') { var pick = store.get('photoPick', null); saveDraft({ photo: pick == null ? 1 : pick }); }
         else if (act === 'quiet') store.set('quiet', todayKey());
+        else if (act === 'unquiet') store.set('quiet', '');
         else if (act === 'post-note') {
           var f = $('#squadnote'), t = f ? f.value.trim() : '';
           if (t) { var n = store.get('notes', []); n.push({ text: t, about: 'Re: Late dinner with the squad' }); store.set('notes', n); }
         } else if (act === 'send-comment') {
-          e.preventDefault();
           var r = $('#reply'), txt = r ? r.value.trim() : '';
           if (!txt) { if (r) r.focus(); return; }
           var c = store.get('comments', []); c.push(txt); store.set('comments', c);
-          var box = $('#comments'); if (box) { box.appendChild(bubble(txt)); box.scrollTop = box.scrollHeight; }
           r.value = '';
-        } else if (act === 'reset') {
-          e.preventDefault(); store.clear(); location.href = 'index.html';
-        }
+        } else if (act === 'reset') store.clear();
       });
+    });
+    $$('#reply').forEach(function (r) {
+      if (!once(r, 'e')) return;
+      r.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = $('[data-action="send-comment"]'); if (b) b.click(); } });
     });
   }
 
   /* ---------- form fields ---------- */
   function setupFields() {
-    var on = function (id, ev, fn) { var f = $('#' + id); if (f) f.addEventListener(ev, function () { fn(f); }); };
+    var on = function (id, ev, fn) { var f = $('#' + id); if (f && once(f, 'f' + ev)) f.addEventListener(ev, function () { fn(f); }); };
     on('pname', 'input', function (f) { saveProfile({ name: f.value }); });
     on('punit', 'input', function (f) { saveProfile({ unit: f.value }); });
     on('penlist', 'change', function (f) { if (f.value) saveProfile({ enlist: f.value }); });
     on('pdischarge', 'change', function (f) { if (f.value) saveProfile({ discharge: f.value }); });
+    on('penlist', 'input', function (f) { if (f.value) saveProfile({ enlist: f.value }); });
+    on('pdischarge', 'input', function (f) { if (f.value) saveProfile({ discharge: f.value }); });
     on('showd', 'change', function (f) { saveProfile({ showD: f.checked }); });
     on('what', 'input', function (f) { saveDraft({ text: f.value }); });
     on('felt', 'input', function (f) { saveDraft({ felt: +f.value }); });
     on('word', 'input', function (f) { saveDraft({ word: f.value }); });
     on('noask', 'change', function (f) { store.set('noask', f.checked); });
     var noask = $('#noask'); if (noask) noask.checked = store.get('noask', true);
+    var note = $('#squadnote'); if (note && note.__o == null) note.__o = note.value;
     $$('input[name="who"]').forEach(function (c) {
+      if (!once(c, 'w')) return;
       c.addEventListener('change', function () {
         styleCheckRow(c);
         saveDraft({ who: $$('input[name="who"]').filter(function (x) { return x.checked; }).map(function (x) { return x.value; }) });
       });
     });
-    var hours = store.get('hours', null);
-    $$('input[name="hours"]').forEach(function (r) {
-      if (hours) r.checked = r.value === hours;
-      var paintRow = function () { $$('input[name="hours"]').forEach(function (x) { var l = x.closest('label'); if (l) { l.style.borderColor = x.checked ? BRASS : BORDER; l.style.background = x.checked ? 'rgba(184,150,62,0.15)' : 'transparent'; } }); };
-      r.addEventListener('change', function () { store.set('hours', r.value); paintRow(); });
-      paintRow();
+    var radios = $$('input[name="hours"]');
+    var hours = store.get('hours', null) || (radios[0] ? radios[0].value : 'Evening hand-out');
+    var paintRows = function () { radios.forEach(function (x) { var l = x.closest('label'); if (l) { l.style.borderColor = x.checked ? BRASS : BORDER; l.style.background = x.checked ? 'rgba(184,150,62,0.15)' : 'transparent'; } }); };
+    radios.forEach(function (r) {
+      r.checked = r.value === hours;
+      if (once(r, 'h')) r.addEventListener('change', function () { if (r.checked) store.set('hours', r.value); radios.forEach(function (x) { x.checked = x === r; }); paintRows(); });
     });
-    if (hours) bind('phoneHours', hours.split(' · ')[0]);
+    paintRows();
+    bind('phoneHours', hours.split(' · ')[0]);
     $$('[data-cycle]').forEach(function (b) {
       var key = 'cycle.' + b.getAttribute('data-cycle'), opts = b.getAttribute('data-options').split('|'), out = $('[data-cycle-value]', b);
-      var cur = store.get(key, out.textContent);
-      out.textContent = cur;
-      b.addEventListener('click', function () { var i = (opts.indexOf(out.textContent) + 1) % opts.length; out.textContent = opts[i]; store.set(key, opts[i]); });
+      if (out.__o == null) out.__o = out.textContent;
+      var cur = store.get(key, out.__o);
+      if (out.textContent !== cur) out.textContent = cur;
+      if (once(b, 'c')) b.addEventListener('click', function () { var i = (opts.indexOf(out.textContent) + 1) % opts.length; out.textContent = opts[i]; store.set(key, opts[i]); });
     });
   }
 
   function addResetLink() {
-    var nav = $('.demo-nav'); if (!nav) return;
+    var nav = $('.demo-nav'); if (!nav || !once(nav, 'n')) return;
     var a = el('a', null, 'Reset demo'); a.href = 'index.html'; a.setAttribute('data-action', 'reset');
     nav.appendChild(a);
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  /* Draws every screen that is on the page from what is stored, and wires anything not wired yet. Safe to call again and again. */
+  function refresh() {
+    if (typeof document === 'undefined' || !document.body) return;
     addResetLink();
+    $$('[data-default]').forEach(function (f) { if (once(f, 'v')) f.value = f.getAttribute('data-default'); });
     renderProfile();
     renderDraft();
     renderCounts();
@@ -315,5 +351,16 @@
     setupReactions();
     setupFields();
     setupActions();
-  });
+    if (once(document, 'd')) {
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (a && /(^|\/)Detail\./.test(a.getAttribute('href') || '')) store.set('detail', a.getAttribute('data-mid') || null);
+        setTimeout(refresh, 40); setTimeout(refresh, 400);
+      }, true);
+    }
+  }
+  G.__kairosBoot = function () { refresh(); setTimeout(refresh, 60); setTimeout(refresh, 600); };
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', G.__kairosBoot); else G.__kairosBoot();
+  }
 })();

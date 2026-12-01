@@ -241,23 +241,44 @@
       c.setAttribute('data-k-added', '1');
       posts.insertBefore(c, posts.firstChild);
     });
-    bind('commentCount', plural(2 + store.get('comments', []).length, 'comment'));
+    Object.keys(THREADS).forEach(function (id) { bind('cc.' + id, plural(THREADS[id].seeds.length + myComments(id).length, 'comment')); });
   }
-  function bubble(text) {
-    var d = el('div', 'display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 8px; background: rgba(184,150,62,0.18); align-self: flex-end; max-width: 86%');
-    d.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; color: #5a5d4c", 'YOU'));
+  /* Every post on the board opens the same thread screen, filled in for that post. */
+  var THREADS = {
+    kim: { to: 'Kim', head: 'PVT. KIM · SUN, NOV 15 · 1:00 – 3:00 AM', title: 'Night watch', meta: '“endless” · felt like forever · was 2 h', reacts: 'Same · 3   Salute · 2',
+      text: 'I counted seconds in my head the whole time and thought an hour had passed, but it was only 20 minutes.',
+      seeds: [['CPL. PARK', 'I had the 3–5 shift right after. Same exact feeling.'], ['PVT. LEE', 'At least the stars were out.'], ['YOU', 'Hang in there. Dinner Friday?']] },
+    park: { to: 'Park', head: 'CPL. PARK · SUN, NOV 15 · 6:10 – 7:35 PM', title: 'Late dinner with the squad', meta: '“loud” · felt like a long while · was 1 h 25 min', reacts: 'You were there too',
+      text: 'Whole squad at one table for once. I kept checking who was missing, and nobody was.',
+      seeds: [['PVT. KIM', 'Best table we have had all month.'], ['PVT. LEE', 'Park laughed so hard he dropped his tray.']] },
+    lee: { to: 'Lee', head: 'PVT. LEE · SUN, NOV 15 · 8:10 – 8:50 PM', title: 'Call home', meta: '“home” · felt like a blink · was 40 min', reacts: 'Miss that · 4',
+      text: 'Mom picked up on the first ring. Forty minutes went by like five, and I forgot half of what I wanted to say.',
+      seeds: [['CPL. PARK', 'Tell her the squad says hi.']] }
+  };
+  function threadId() { var t = store.get('thread', 'kim'); return THREADS[t] ? t : 'kim'; }
+  function myComments(id) { return store.get('comments.' + id, []); }
+  function bubble(who, text) {
+    var mine = who === 'YOU';
+    var d = el('div', 'flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 8px; max-width: 86%; background: ' + (mine ? 'rgba(184,150,62,0.18); align-self: flex-end' : 'rgba(31,36,26,0.06)'));
+    d.appendChild(el('span', "font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; color: #5a5d4c", who));
     d.appendChild(el('span', 'font-size: 15px; line-height: 1.4', text));
     d.setAttribute('data-k-added', '1');
     return d;
   }
   function renderComments() {
     var box = $('#comments'); if (!box) return;
-    var list = store.get('comments', []), had = $$('[data-k-added]', box);
-    if (had.length === list.length) return;
-    had.forEach(function (n) { n.parentNode.removeChild(n); });
-    list.forEach(function (t) { box.appendChild(bubble(t)); });
-    box.style.maxHeight = '300px'; box.style.overflowY = 'auto';
-    box.scrollTop = box.scrollHeight;
+    var id = threadId(), t = THREADS[id], mine = myComments(id);
+    bind('tHead', t.head); bind('tTitle', t.title); bind('tMeta', t.meta); bind('tText', t.text); bind('tReacts', t.reacts);
+    var r = $('#reply'); if (r) r.setAttribute('placeholder', 'Write to ' + t.to + '…');
+    var sig = id + ':' + mine.length;
+    if (box.__sig === sig) return;
+    var grew = box.__sig != null && box.__sig.split(':')[0] === id;
+    box.__sig = sig;
+    $$('[data-seed]', box).forEach(function (n) { n.style.display = id === 'kim' ? 'flex' : 'none'; });
+    $$('[data-k-added]', box).forEach(function (n) { n.parentNode.removeChild(n); });
+    if (id !== 'kim') t.seeds.forEach(function (c) { box.appendChild(bubble(c[0], c[1])); });
+    mine.forEach(function (c) { box.appendChild(bubble('YOU', c)); });
+    box.scrollTop = grew ? box.scrollHeight : 0;
   }
 
   /* ---------- buttons that do something before (or instead of) navigating ---------- */
@@ -277,7 +298,7 @@
         } else if (act === 'send-comment') {
           var r = $('#reply'), txt = r ? r.value.trim() : '';
           if (!txt) { if (r) r.focus(); return; }
-          var c = store.get('comments', []); c.push(txt); store.set('comments', c);
+          var key = 'comments.' + threadId(), c = store.get(key, []); c.push(txt); store.set(key, c);
           r.value = '';
         } else if (act === 'reset') store.clear();
       });
@@ -373,6 +394,7 @@
       document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
         if (a) noteNavigation(a);
+        if (a && a.hasAttribute('data-thread')) store.set('thread', a.getAttribute('data-thread'));
         if (a && /(^|\/)Detail\./.test(a.getAttribute('href') || '')) store.set('detail', a.getAttribute('data-mid') || null);
         setTimeout(refresh, 40); setTimeout(refresh, 400);
       }, true);

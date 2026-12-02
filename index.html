@@ -6,7 +6,13 @@
 <title>Kairos — a silent app for flexible time · DES 112</title>
 <meta name="description" content="Kairos stays silent while your phone is away, then asks if it was a moment worth keeping. A DES 112 project by Seungjae Chang.">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kairos">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2c3824">
 <link rel="stylesheet" href="app/fonts/fonts.css">
 <style>
 :root{--sand:#e6dfc8;--ink:#1f241a;--olive:#4c5a2e;--brass:#b8963e;--gold:#d4b26a;--muted:#4e5144;--dark:#1c2118}
@@ -55,6 +61,32 @@ figcaption b{display:block;color:var(--ink);font-size:15px}
 .flow figcaption{font-size:13px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:28px}
 .cols h3{margin:0 0 8px;font-size:17px}
+.appbadge{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.appbadge img{display:block;border-radius:17px;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.appbadge div{display:flex;flex-direction:column;gap:4px}
+.appbadge .stencil{font-size:30px;line-height:1;letter-spacing:.04em}
+.appbadge .mono{margin:0}
+.iconrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:center}
+.iconrow .big{width:220px;height:220px;display:block;border-radius:50px;box-shadow:0 18px 40px rgba(31,36,26,.3)}
+.iconrow p{max-width:600px}
+.sizes{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-end;margin-top:26px}
+.sizes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.sizes img{display:block;box-shadow:0 4px 12px rgba(31,36,26,.25)}
+.sizes figcaption{margin:0;font-size:12px;color:var(--muted)}
+.howto{margin-top:22px;padding:14px 18px;border-radius:10px;background:rgba(31,36,26,.07);font-size:15px;max-width:600px}
+.explore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px;max-width:860px}
+.explore figure{margin:0}
+.explore img{width:100%;max-width:180px;display:block;border-radius:22.5%;box-shadow:0 10px 24px rgba(31,36,26,.25)}
+.explore figcaption{margin-top:12px;font-size:14px;color:var(--muted)}
+.explore figcaption b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.explore .pick img{outline:3px solid var(--brass);outline-offset:5px}
+.why{margin-top:26px;padding-left:16px;border-left:3px solid var(--brass);font-size:17px;max-width:720px}
+.arena{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:22px;padding:20px 24px;border-radius:12px;background:var(--ink);color:var(--sand);text-decoration:none}
+.arena:hover{background:#2a3322}
+.arena .t{font-weight:600;font-size:17px}
+.arena .d{display:block;margin-top:3px;font-size:14px;color:rgba(230,223,200,.72);font-weight:400}
+.arena .go{font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+@media (max-width:760px){.explore{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.iconrow{grid-template-columns:1fr;gap:26px}.iconrow .big{width:160px;height:160px;border-radius:36px}}
 .origin{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px;align-items:center;margin-top:28px}
 .origin figure{margin:0}
 .origin img{width:100%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(31,36,26,.22)}
@@ -85,10 +117,11 @@ footer{padding:40px 0 60px;font-size:14px;color:var(--muted)}
       <a href="#how">How it works</a>
       <a href="#flow">All screens</a>
       <a href="#process">Process &amp; AI</a>
-      <a href="https://github.com/des112-f26/des112-kairos">GitHub</a>
+      <a href="https://github.com/des112-f26/seungjae-kairos">GitHub</a>
     </nav>
     <div class="hero-grid">
       <div class="hero-copy">
+        <div class="appbadge"><img src="assets/app-icon.png" width="72" height="72" alt="Kairos app icon: an olive-drab watch with two crossed rifles over its hands"><div><span class="stencil">Kairos</span><span class="mono">For soldiers</span></div></div>
         <p class="mono">DES 112 · UX/UI/AI · Final project · Seungjae Chang</p>
         <h1 class="stencil">Enjoy the moment now and check the time later</h1>
         <p>Kairos is a silent phone companion for soldiers. It stays completely quiet while your phone is put away, and when you come back it asks whether that time was worth keeping. You won't see a clock until the end of the day, when you finally find out how long it really was.</p>
@@ -102,6 +135,32 @@ footer{padding:40px 0 60px;font-size:14px;color:var(--muted)}
   </div>
 </header>
 
+
+<section id="icon">
+  <div class="wrap">
+    <p class="mono">App icon</p>
+    <h2 class="stencil">A watch you can't read</h2>
+    <div class="iconrow">
+      <img class="big" src="assets/app-icon.png" alt="Kairos app icon: an olive-drab field watch whose hands are covered by two faint crossed rifles">
+      <div>
+        <p class="lead" style="margin-top:0">The icon is an olive-drab field watch with two rifles crossed over its hands. You can tell time is passing, but you can't read it. That is the whole app in one picture: Kairos knows what time it is and keeps it from you until tonight.</p>
+        <div class="sizes">
+          <figure><img src="assets/app-icon.png" width="60" height="60" style="border-radius:14px" alt=""><figcaption>Home screen</figcaption></figure>
+          <figure><img src="assets/app-icon.png" width="38" height="38" style="border-radius:9px" alt=""><figcaption>Lock-screen note</figcaption></figure>
+          <figure><img src="assets/app-icon.png" width="29" height="29" style="border-radius:7px" alt=""><figcaption>Settings</figcaption></figure>
+        </div>
+        <p class="howto"><b>Put it on your iPhone.</b> Open the demo in Safari, tap Share, then <b>Add to Home Screen</b>. Kairos shows up with this icon and opens full screen like an app.</p>
+      </div>
+    </div>
+    <h3 class="sub">Three explorations</h3>
+    <div class="explore">
+      <figure><img src="assets/icon-explore-k.png" alt="First exploration: a brass tile with a stencil letter K" loading="lazy"><figcaption><b>1 · K monogram</b>My first icon. It carries the name and the brass color, but a letter says nothing about time.</figcaption></figure>
+      <figure><img src="assets/icon-explore-helmet.png" alt="Second exploration: a camouflage helmet in front of two crossed rifles" loading="lazy"><figcaption><b>2 · Helmet and rifles</b>Reads as "soldier" right away, but still nothing about time. It became the welcome screen mark.</figcaption></figure>
+      <figure class="pick"><img src="assets/app-icon.png" alt="Final icon: an olive watch with two crossed rifles covering its hands" loading="lazy"><figcaption><b>3 · Covered watch (final)</b>A field watch with rifles crossed over the hands.</figcaption></figure>
+    </div>
+    <p class="why">I chose the covered watch because it is the only one that says both things at once: this app is for soldiers, and the time is there but kept from you.</p>
+  </div>
+</section>
 <main>
 <section id="story">
   <div class="wrap">
@@ -226,6 +285,7 @@ footer{padding:40px 0 60px;font-size:14px;color:var(--muted)}
       <div class="card"><h3>Mind time vs. clock time</h3><p>Claudia Hammond's <i>Time Warped</i> explains how fear, boredom and waiting stretch time, and how we judge time differently looking forward than looking back (the "Holiday Paradox"). That's why Kairos asks first and reveals the clock later.</p></div>
       <div class="card"><h3>Interviews</h3><p>Five people (a college friend, a roommate, someone at the gym, someone at a coffee shop and my mom) described time as deadlines, routine, progress, mood and memories. My own military experience became the core story.</p></div>
     </div>
+    <a class="arena" href="https://www.are.na/ui-ux-uc-davis-v4s7pns60my/typography-in-ui-zkwpau0wm3a" target="_blank" rel="noopener"><span class="t">Are.na board · Typography in UI<span class="d">My reference board on the class Are.na, DES 112 at UC Davis</span></span><span class="go">Open the board →</span></a>
   </div>
 </section>
 
@@ -253,7 +313,7 @@ footer{padding:40px 0 60px;font-size:14px;color:var(--muted)}
 
 <footer>
   <div class="wrap">
-    <p><b>Kairos</b> · by Seungjae Chang · DES 112 UX/UI/AI, UC Davis, Fall 2026 · <a href="https://github.com/des112-f26/des112-kairos">Source on GitHub</a></p>
+    <p><b>Kairos</b> · by Seungjae Chang · DES 112 UX/UI/AI, UC Davis, Fall 2026 · <a href="https://github.com/des112-f26/seungjae-kairos">Source on GitHub</a> · <a href="https://www.are.na/ui-ux-uc-davis-v4s7pns60my/typography-in-ui-zkwpau0wm3a" target="_blank" rel="noopener">Are.na board</a></p>
     <p>Fonts: Stardos Stencil, IBM Plex Mono, Caveat and Inter (SIL Open Font License, via Fontsource). Squadmate names in the demo are made up. Prototype screens designed with Claude (Anthropic).</p>
   </div>
 </footer>

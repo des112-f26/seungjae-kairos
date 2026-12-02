@@ -55,6 +55,18 @@ figcaption b{display:block;color:var(--ink);font-size:15px}
 .flow figcaption{font-size:13px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:28px}
 .cols h3{margin:0 0 8px;font-size:17px}
+.origin{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:40px;align-items:center;margin-top:28px}
+.origin figure{margin:0}
+.origin img{width:100%;display:block;border-radius:14px;box-shadow:0 10px 30px rgba(31,36,26,.22)}
+.origin p{margin:0 0 14px;font-size:16px;max-width:620px}
+.origin ul{margin:6px 0 0;font-size:15px}
+.sub{font-family:'Stardos Stencil',Impact,sans-serif;font-weight:700;text-transform:uppercase;font-size:clamp(22px,3vw,28px);line-height:1.1;margin:64px 0 10px}
+.early{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:24px}
+.early figure{margin:0}
+.early img{width:100%;display:block;border-radius:16px;box-shadow:0 8px 24px rgba(31,36,26,.2)}
+.shift{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:22px;font-size:14px;color:var(--muted)}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:6px;box-shadow:0 0 0 1px rgba(31,36,26,.2)}
+@media (max-width:760px){.origin{grid-template-columns:1fr;gap:24px}.origin figure{max-width:320px}.early{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cols p,.cols ul{margin:0;font-size:15px}
 ul{padding-left:20px}
 li{margin:4px 0}
@@ -177,7 +189,37 @@ footer{padding:40px 0 60px;font-size:14px;color:var(--muted)}
 <section id="research">
   <div class="wrap">
     <p class="mono">Research</p>
-    <h2 class="stencil">What it builds on</h2>
+    <h2 class="stencil">Where it all started</h2>
+    <div class="origin">
+      <figure><img src="assets/research/day-grows-back.jpg" alt="The Day Grows Back: a round dial made of grass with no numbers, and a small gardener mowing along it under a daytime sky." loading="lazy"><figcaption><b>The Day Grows Back</b>My first prototype: a clock with no numbers</figcaption></figure>
+      <div>
+        <p>The project began with one question: <b>how would I explain time without using numbers?</b> The first thing I pictured was a clock, so my first design was a clock you feel instead of read.</p>
+        <p>It is a dial of grass with one blade per minute. A small gardener mows it as the day goes by, and the grass grows back overnight. The sky changes from morning to night, and nothing on the screen is a number.</p>
+        <p>After five interviews I folded what people told me into that one dial:</p>
+        <ul>
+          <li><b>Routine</b> became the inner ring</li>
+          <li><b>Time that drags</b> became long grass</li>
+          <li><b>What you got done</b> turned gold</li>
+          <li><b>Memories that stay</b> became petals</li>
+          <li><b>Planning ahead</b> became the gardener's goal marker</li>
+        </ul>
+        <p style="margin-top:14px">It worked as a clock, but it only showed time passing. The interviews kept pointing at something else: the same hour does not feel the same. That is where "flexible time" came from, and why I started over.</p>
+      </div>
+    </div>
+
+    <h3 class="sub">First Kairos: for everyone</h3>
+    <p class="lead">The second direction dropped the clock. The app stays silent while your phone is away, asks what the moment felt like when you come back, and shows the real time at night. At first it was meant for anyone, with a bright blue and yellow look and everyday choices like a movie or dinner with friends.</p>
+    <div class="early">
+      <figure><img src="assets/research/early-main.jpg" alt="Early set up screen in white and blue with yellow chips: a movie, dinner out, a long walk, studying, a concert, time with friends." loading="lazy"><figcaption><b>Set up</b>Everyday moments to ask about</figcaption></figure>
+      <figure><img src="assets/research/early-moment.jpg" alt="Early What was it screen with a note about a late dinner with friends." loading="lazy"><figcaption><b>What was it?</b>Written from memory, no clock</figcaption></figure>
+      <figure><img src="assets/research/early-keep.jpg" alt="Early How did it feel screen with a blue slider from a blink to a long while." loading="lazy"><figcaption><b>How did it feel?</b>A slider instead of a number</figcaption></figure>
+      <figure><img src="assets/research/early-kept.jpg" alt="Early Tonight screen in deep blue listing moments with the real time next to how they felt." loading="lazy"><figcaption><b>Tonight</b>The real time, revealed later</figcaption></figure>
+    </div>
+    <p class="shift"><span><span class="sw" style="background:#2f6fed"></span><span class="sw" style="background:#ffc93c"></span>For everyone</span><span aria-hidden="true">→</span><span><span class="sw" style="background:#4c5a2e"></span><span class="sw" style="background:#e6dfc8"></span><span class="sw" style="background:#b8963e"></span>For soldiers</span></p>
+    <p class="lead" style="margin-top:14px">"For everyone" turned out to mean for no one in particular. The idea only got specific when I tied it to my own eighteen months of service, where phones are handed out for a few hours and every day is counted. That is when the palette moved to olive, sand and brass, and the choices became training, night watch and time with your unit.</p>
+    <p style="font-size:13px;color:var(--muted);margin:10px 0 0">The four blue screens are a recreation of that earlier direction, rebuilt from the current app for this page.</p>
+
+    <h3 class="sub">What it builds on</h3>
     <div class="cols">
       <div class="card"><h3>Chronos vs. kairos</h3><p>Ancient Greek has two words for time: <i>chronos</i>, measured clock time, and <i>kairos</i>, the meaningful or "right" moment. The app is named after the second one.</p></div>
       <div class="card"><h3>Monochronic &amp; polychronic time</h3><p>Anthropologist Edward T. Hall described cultures that schedule one thing at a time by the clock, and cultures that treat time as flexible and put people first. Military life is extremely monochronic; Kairos makes room for the other kind.</p></div>

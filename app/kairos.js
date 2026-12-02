@@ -27,6 +27,8 @@
       if (lsOK) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('kairos.') === 0) localStorage.removeItem(k); }); } catch (e) {} }
       Object.keys(mem).forEach(function (k) { delete mem[k]; }); persist();
       $$('[data-default]').forEach(function (f) { f.value = f.getAttribute('data-default'); });
+      $$('#fcode').forEach(function (f) { f.value = ''; f.__tried = false; });
+      cal.open = null;
       later();
     }
   };
@@ -82,8 +84,68 @@
     var f;
     if ((f = $('#pname')) && document.activeElement !== f) f.value = p.name;
     if ((f = $('#punit')) && document.activeElement !== f) f.value = p.unit;
-    if ((f = $('#penlist')) && document.activeElement !== f) f.value = p.enlist;
-    if ((f = $('#pdischarge')) && document.activeElement !== f) f.value = p.discharge;
+    if ((f = $('#penlist'))) f.value = p.enlist;
+    if ((f = $('#pdischarge'))) f.value = p.discharge;
+    $$('[data-date]').forEach(function (b) { var l = $('[data-date-label]', b), v = b.getAttribute('data-date') === 'penlist' ? p.enlist : p.discharge; if (l && l.textContent !== fmtDate(v)) l.textContent = fmtDate(v); });
+    drawCalendar();
+  }
+
+  /* ---------- the in-app calendar (replaces the phone's own date picker) ---------- */
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var SAND = '#e6dfc8', INK = '#1f241a', OLIVE = '#4c5a2e', MONO = "'IBM Plex Mono', monospace";
+  function ymd(y, m, d) { return y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-' + (d < 10 ? '0' : '') + d; }
+  function parts(v) { var a = (v || '').split('-'); return { y: +a[0], m: +a[1] - 1, d: +a[2] }; }
+  function fmtDate(v) { var p = parts(v); return isNaN(p.y) ? '—' : (p.d < 10 ? '0' : '') + p.d + ' ' + MONTHS[p.m].slice(0, 3).toUpperCase() + ' ' + p.y; }
+  var cal = { open: null, y: 0, m: 0 };
+  function openCalendar(field) { var p = parts(profile()[field === 'penlist' ? 'enlist' : 'discharge']); cal.open = field; cal.y = p.y; cal.m = p.m; drawCalendar(true); }
+  function closeCalendar() { cal.open = null; drawCalendar(); }
+  function stepMonth(n) { var t = cal.y * 12 + cal.m + n; cal.y = Math.floor(t / 12); cal.m = t - cal.y * 12; drawCalendar(); }
+  function calButton(text, label, style, fn) { var b = el('button', 'cursor: pointer; border: 0; background: transparent; color: ' + INK + '; ' + style, text); b.setAttribute('aria-label', label); b.setAttribute('data-k-cal', '1'); b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b; }
+  function drawCalendar(animate) {
+    var host = $('[data-date]'); host = host && host.closest ? host.closest('[data-screen]') : null; if (!host) return;
+    var wrap = $('#kcal', host);
+    if (!cal.open) { if (wrap) wrap.style.display = 'none'; return; }
+    if (!wrap) {
+      wrap = el('div', 'position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; justify-content: flex-end; background: rgba(20,24,17,0.5)');
+      wrap.id = 'kcal'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) closeCalendar(); });
+      host.appendChild(wrap);
+    }
+    var p = profile(), isEnd = cal.open === 'pdischarge', sel = isEnd ? p.discharge : p.enlist, other = isEnd ? p.enlist : p.discharge;
+    var now = new Date(), today = ymd(now.getFullYear(), now.getMonth(), now.getDate());
+    wrap.setAttribute('aria-label', isEnd ? 'Choose your discharge date' : 'Choose your enlistment date');
+    wrap.textContent = ''; wrap.style.display = 'flex';
+    var sheet = el('div', 'box-sizing: border-box; padding: 18px 22px 22px; border-radius: 18px 18px 0 0; background: repeating-radial-gradient(circle at 92% 6%, rgba(76,90,46,0.10) 0 1px, rgba(0,0,0,0) 1px 26px), linear-gradient(165deg, #efe9d3 0%, #e4dcbf 60%, #d6cea8 100%); color: ' + INK + '; box-shadow: 0 -12px 40px rgba(0,0,0,0.35); font-family: Inter, sans-serif' + (animate ? '; animation: kSheet .28s ease both' : ''));
+    var top = el('div', 'display: flex; align-items: center; justify-content: space-between; gap: 12px');
+    var tl = el('div', 'display: flex; flex-direction: column; gap: 2px');
+    tl.appendChild(el('span', 'font-family: ' + MONO + '; font-size: 11px; letter-spacing: .14em; color: #5a5d4c', isEnd ? 'DISCHARGE DATE' : 'ENLISTED ON'));
+    var chosen = el('span', 'font-family: ' + MONO + '; font-size: 17px; font-weight: 500; letter-spacing: .06em', fmtDate(sel)); chosen.id = 'kcal-chosen'; tl.appendChild(chosen);
+    top.appendChild(tl);
+    top.appendChild(calButton('Done', 'Done', 'min-height: 44px; padding: 0 18px; border-radius: 6px; background: ' + INK + '; color: ' + SAND + '; font: 600 15px Inter, sans-serif', closeCalendar));
+    sheet.appendChild(top);
+    var nav = el('div', 'margin-top: 14px; display: flex; align-items: center; justify-content: space-between');
+    var arrow = 'width: 44px; height: 44px; border-radius: 6px; border: 1px solid #9a9479; font: 600 18px Inter, sans-serif; line-height: 1';
+    var left = el('div', 'display: flex; gap: 6px'), right = el('div', 'display: flex; gap: 6px');
+    left.appendChild(calButton('«', 'Previous year', arrow, function () { stepMonth(-12); })); left.appendChild(calButton('‹', 'Previous month', arrow, function () { stepMonth(-1); }));
+    right.appendChild(calButton('›', 'Next month', arrow, function () { stepMonth(1); })); right.appendChild(calButton('»', 'Next year', arrow, function () { stepMonth(12); }));
+    var title = el('span', "font-family: 'Stardos Stencil', Impact, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: .03em; text-transform: uppercase; text-align: center; white-space: nowrap", MONTHS[cal.m] + ' ' + cal.y); title.id = 'kcal-title'; title.setAttribute('aria-live', 'polite');
+    nav.appendChild(left); nav.appendChild(title); nav.appendChild(right); sheet.appendChild(nav);
+    var grid = el('div', 'margin-top: 12px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px');
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (d) { grid.appendChild(el('span', 'text-align: center; font-family: ' + MONO + '; font-size: 11px; letter-spacing: .1em; color: #5a5d4c; padding: 4px 0', d)); });
+    var first = new Date(cal.y, cal.m, 1).getDay(), days = new Date(cal.y, cal.m + 1, 0).getDate();
+    for (var i = 0; i < first; i++) grid.appendChild(el('span', ''));
+    for (var d = 1; d <= days; d++) (function (d) {
+      var v = ymd(cal.y, cal.m, d), on = v === sel, blocked = isEnd ? v <= other : v >= other;
+      var st = 'height: 40px; border-radius: 4px; font: ' + (on ? 600 : 500) + ' 15px Inter, sans-serif; transition: background-color .2s ease, color .2s ease; ';
+      st += on ? 'background: ' + OLIVE + '; color: ' + SAND + '; box-shadow: inset 0 0 0 1px rgba(31,36,26,0.25)' : blocked ? 'color: rgba(31,36,26,0.28); cursor: default' : v === today ? 'box-shadow: inset 0 0 0 1.5px #b8963e' : v === other ? 'box-shadow: inset 0 0 0 1px ' + OLIVE + '; color: ' + OLIVE : '';
+      var b = calButton(String(d), fmtDate(v) + (v === today ? ', today' : ''), st, function () { if (blocked) return; var patch = {}; patch[isEnd ? 'discharge' : 'enlist'] = v; saveProfile(patch); });
+      b.setAttribute('data-day', v); b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (blocked) b.setAttribute('aria-disabled', 'true');
+      grid.appendChild(b);
+    })(d);
+    sheet.appendChild(grid);
+    var r = service(p);
+    sheet.appendChild(el('p', 'margin: 12px 0 0; font-family: ' + MONO + '; font-size: 12px; letter-spacing: .06em; color: #4e5144', isEnd ? (r && r.left > 0 ? 'D-' + r.left + ' · ' + r.total + ' days of service' : 'Pick the day your service ends') : (r ? r.served + ' of ' + r.total + ' days served' : 'Pick the day you enlisted')));
+    wrap.appendChild(sheet);
   }
 
   /* ---------- draft moment ---------- */
@@ -300,7 +362,10 @@
           if (!txt) { if (r) r.focus(); return; }
           var key = 'comments.' + threadId(), c = store.get(key, []); c.push(txt); store.set(key, c);
           r.value = '';
-        } else if (act === 'reset') store.clear();
+        } else if (act === 'find-code') { var fc = $('#fcode'); if (fc) { fc.__tried = true; renderCode(); if (fc.value.length < 8) fc.focus(); } }
+        else if (act === 'fill-code') { var fk = $('#fcode'); if (fk) { fk.value = fk.value === KIM_CODE ? '' : KIM_CODE; fk.__tried = false; renderCode(); } }
+        else if (act === 'add-friend') store.set('friend.kim', !store.get('friend.kim', false));
+        else if (act === 'reset') store.clear();
       });
     });
     $$('#reply').forEach(function (r) {
@@ -314,10 +379,7 @@
     var on = function (id, ev, fn) { var f = $('#' + id); if (f && once(f, 'f' + ev)) f.addEventListener(ev, function () { fn(f); }); };
     on('pname', 'input', function (f) { saveProfile({ name: f.value }); });
     on('punit', 'input', function (f) { saveProfile({ unit: f.value }); });
-    on('penlist', 'change', function (f) { if (f.value) saveProfile({ enlist: f.value }); });
-    on('pdischarge', 'change', function (f) { if (f.value) saveProfile({ discharge: f.value }); });
-    on('penlist', 'input', function (f) { if (f.value) saveProfile({ enlist: f.value }); });
-    on('pdischarge', 'input', function (f) { if (f.value) saveProfile({ discharge: f.value }); });
+    $$('[data-date]').forEach(function (b) { if (once(b, 'dt')) b.addEventListener('click', function () { openCalendar(b.getAttribute('data-date')); }); });
     on('showd', 'change', function (f) { saveProfile({ showD: f.checked }); });
     on('what', 'input', function (f) { saveDraft({ text: f.value }); });
     on('felt', 'input', function (f) { saveDraft({ felt: +f.value }); });
@@ -356,6 +418,30 @@
     nav.appendChild(a);
   }
 
+  /* ---------- add a squadmate by code ---------- */
+  var KIM_CODE = 'R4T8W2KZ';
+  function myCode() {
+    var c = store.get('myCode', null);
+    if (!c) { var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; c = ''; for (var i = 0; i < 8; i++) c += abc.charAt(Math.floor(Math.random() * abc.length)); store.set('myCode', c); }
+    return c;
+  }
+  function renderCode() {
+    var f = $('#fcode'); if (!f) return;
+    bind('myCode', myCode());
+    var clean = f.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (f.value !== clean) f.value = clean;
+    var found = clean === KIM_CODE, miss = !found && (clean.length === 8 || !!f.__tried);
+    var r = $('#fresult'), m = $('#fmiss');
+    if (r) r.style.display = found ? 'flex' : 'none';
+    if (m) { m.style.display = miss ? 'block' : 'none'; m.textContent = clean.length < 8 ? 'A code has 8 letters and numbers.' : 'No squadmate has that code. Check it and try again.'; }
+    var b = $('[data-action="add-friend"]'), added = !!store.get('friend.kim', false);
+    if (b) { b.textContent = added ? 'Added to your squad ✓ (tap to undo)' : 'Add to my squad'; b.setAttribute('aria-pressed', added ? 'true' : 'false'); b.style.background = added ? BRASS : 'transparent'; b.style.borderColor = added ? BRASS : '#d4b26a'; b.style.color = added ? '#1f241a' : '#e6dfc8'; }
+    if (once(f, 'q')) {
+      f.addEventListener('input', function () { f.__tried = false; renderCode(); });
+      f.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); f.__tried = true; renderCode(); } });
+    }
+  }
+
   /* ---------- Back returns to the screen you came from ---------- */
   function stem(href) { var m = /([A-Za-z]+)\.(?:dc\.)?html/.exec(href || ''); return m ? (m[1] === 'index' ? 'Welcome' : m[1]) : null; }
   function screenOf(node) { var s = node.closest ? node.closest('[data-screen]') : null; return s ? s.getAttribute('data-screen') : null; }
@@ -389,6 +475,7 @@
     setupReactions();
     setupFields();
     setupActions();
+    renderCode();
     renderBack();
     if (once(document, 'd')) {
       document.addEventListener('click', function (e) {

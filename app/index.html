@@ -27,6 +27,8 @@ button[data-react][aria-pressed=true]{animation:kPop .32s ease}
 .kscreen>*:not([class*="k-"]){animation:kIn .5s ease both}
 .kscreen>*:nth-child(2){animation-delay:.05s}.kscreen>*:nth-child(3){animation-delay:.1s}.kscreen>*:nth-child(4){animation-delay:.15s}.kscreen>*:nth-child(n+5){animation-delay:.2s}
 @keyframes kIn{from{opacity:0}}
+@keyframes kSheet{from{transform:translateY(100%)}}
+#kcal button:active{transform:scale(.94)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}.kscreen>*,button[data-react]{animation:none!important}}
 @keyframes kFloat{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-10px) rotate(1.5deg)}}
 @keyframes kShadow{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.82);opacity:.55}}
